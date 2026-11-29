@@ -179,6 +179,7 @@ class T(unittest.TestCase):
         self.assertEqual(job["source_url"], listing["source_url"])
         self.assertEqual(job["country_region"], "United Arab Emirates")
         self.assertEqual(job["work_arrangement"], "On-site")
+        self.assertEqual(job["verification_status"], "verified")
         self.assertEqual(job["visa_sponsorship"], "Yes")
         self.assertEqual(job["salary"], listing["salary"])
         self.assertIn("Location 8/10", job["score_reasons"])
@@ -396,6 +397,7 @@ class T(unittest.TestCase):
             {"title": "Flutter Developer", "company": "Example Tech",
              "description": "Sample description for a Flutter Developer role. Real listings include the full job description."},
             {"title": "Flutter Engineer", "company": "Example Tech",
+             "location": "Bengaluru, India",
              "description": "Build Flutter apps for customers."},
         ]
         source = self.root / "unverified_jobs.json"
@@ -403,8 +405,63 @@ class T(unittest.TestCase):
         result = self.run("ingest", str(source), "--source", "google-jobs")
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(re.search(r"Ingest report: (\{.*\})", result.stdout).group(1))
-        self.assertEqual(report["invalid"], 2)
-        self.assertEqual(json.loads((self.root / "data" / "jobs.json").read_text()), {})
+        self.assertEqual(report["invalid"], 1)
+        self.assertEqual(report["invalid_placeholder"], 1)
+        self.assertEqual(report["missing_apply_url"], 1)
+        self.assertEqual(report["unverified_added"], 1)
+        store = json.loads((self.root / "data" / "jobs.json").read_text())
+        self.assertEqual(len(store), 1)
+        job = next(iter(store.values()))
+        self.assertEqual(job["verification_status"], "unverified")
+        self.assertEqual(job["url"], "")
+        self.assertEqual(job["verified_date"], "")
+        self.assertIn("No valid apply URL", job["verification_note"])
+        self.assertEqual(self.run("dashboard", "--github-pages").returncode, 0)
+        public = (self.root / "docs" / "index.html").read_text(encoding="utf-8")
+        payload = json.loads(re.search(r"const JOBS = (.*);", public).group(1))
+        self.assertEqual(payload[0]["verification_status"], "unverified")
+        self.assertIn("Unverified source result", public)
+        self.assertIn("No apply link from source", public)
+
+    def test_incomplete_flutter_result_is_visible_but_unverified(self):
+        source = self.root / "incomplete_jobs.json"
+        source.write_text(json.dumps([{
+            "title": "Flutter Engineer", "description": "Build Flutter apps for a product team."
+        }]), encoding="utf-8")
+        result = self.run("ingest", str(source), "--source", "google-jobs")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(re.search(r"Ingest report: (\{.*\})", result.stdout).group(1))
+        self.assertEqual(report["added"], 1)
+        job = json.loads((self.root / "data" / "jobs.json").read_text())["J0001"]
+        self.assertEqual(job["verification_status"], "unverified")
+        self.assertIn("Location not provided", job["verification_note"])
+        self.assertIn("Company name not provided", job["verification_note"])
+        self.assertEqual(self.run("dashboard").returncode, 0)
+        html = (self.root / "dashboard.html").read_text(encoding="utf-8")
+        self.assertIn("Company not stated by source", html)
+        self.assertIn("Role title not stated by source", html)
+
+    def test_older_employer_checked_records_keep_verified_badge_without_fake_date(self):
+        self.run("ingest", "samples/sample_jobs.json", "--source", "synthetic")
+        store = json.loads((self.root / "data" / "jobs.json").read_text())
+        # Model a pre-verification-schema employer record, which has no verification fields.
+        rec = next(iter(store.values()))
+        rec["source"] = "employer-web-verified"
+        rec.pop("verification_status", None)
+        rec["verified_date"] = ""
+        (self.root / "data" / "jobs.json").write_text(json.dumps(store), encoding="utf-8")
+        self.assertEqual(self.run("dashboard").returncode, 0)
+        html = (self.root / "dashboard.html").read_text(encoding="utf-8")
+        self.assertIn("Verified listing", html)
+        self.assertIn("date not recorded", html)
+
+    def test_provider_verified_dates_do_not_mark_automatically_verified(self):
+        rec = jh.build_record({
+            "title": "Flutter Engineer", "company": "Acme", "url": "https://jobs.example/1",
+            "verified_date": "2026-11-29",
+        }, "google-jobs", json.loads((self.root / "config.json").read_text()))
+        self.assertEqual(rec["verification_status"], "unverified")
+        self.assertEqual(rec["verified_date"], "")
 
 if __name__ == "__main__":
     unittest.main()

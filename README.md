@@ -8,8 +8,10 @@ Apify network calls use `APIFY_TOKEN` and run only with `fetch --yes`; applicati
 
 `fetch` sends configured search inputs to an Apify Actor, waits for the run, saves the raw
 dataset under `data/raw/`, then passes its items through the same dedupe, filter, and scoring
-pipeline as `ingest`. Records without a valid HTTP(S) job/apply URL or with known sample-placeholder
-descriptions are rejected instead of shown as real openings. The dashboard keeps the originating platform (for example, Greenhouse,
+pipeline as `ingest`. Plausible Flutter results are retained even if the source omits a title,
+company, location, or valid apply URL; the card labels them **Unverified** and states what is
+missing. A missing or malformed apply URL never becomes a clickable apply button. Known sample
+placeholders and records with no useful job identity are rejected. The dashboard keeps the originating platform (for example, Greenhouse,
 Google Jobs, or LinkedIn when that source is enabled) separate from the job's employer listing
 URL. Employer-verified listings can also be saved as raw JSON and ingested with
 `--source employer-web-verified`.
@@ -26,7 +28,9 @@ Run `fetch --yes` for an enabled Actor or ingest a source-checked JSON file, the
 `python3 jobhunter.py dashboard` again to refresh it. Each card shows the source platform and
 links to the original listing, plus work arrangement, employer-stated experience, salary in
 the listed currency, visa status (Yes, Possible, Not stated, or No), published date, closing
-date, and last verification date. Missing dates display as `Not stated`; they are never guessed.
+date, and last verification date. **Verified** is reserved for listings ingested from an employer
+page that was checked by a person; fetched search results remain **Unverified** until checked.
+Missing dates display as `Not stated`; they are never guessed.
 Filters cover market, work mode, visa, experience, status, and score. `Verified` means the
 listing was checked on that date; confirm it is still open before applying. A prior application
 reported by you is labelled `Applied (reported)` and has no apply button until it is recorded.

@@ -36,7 +36,7 @@ TRACKER_COLUMNS = [
     "follow_up_date", "recruiter", "source", "source_platform", "source_url",
     "user_reported_applied", "application_recording_note",
     "country_region", "experience_level", "visa_sponsorship",
-    "application_deadline", "verified_date", "posted_date", "approved_at",
+    "application_deadline", "verified_date", "verification_status", "posted_date", "approved_at",
 ]
 
 FIELD_ALIASES = {
@@ -305,6 +305,10 @@ def dedupe_keys(rec):
     if rec.get("source_job_id"):
         keys.add(f"{norm(rec['company'])}|id:{rec['source_job_id']}")
     keys.add(f"{norm(rec['company'])}|{norm(rec['title'])}|{norm(rec['location'])}")
+    if not rec.get("title") or not rec.get("company"):
+        text_key = norm(rec.get("description", ""))[:180]
+        if text_key:
+            keys.add(f"incomplete:{text_key}")
     return keys
 
 
@@ -613,6 +617,10 @@ def build_record(raw, source, cfg):
     arr_text = f"{loc} {title} {desc[:600]}"
     job_url = str(pick(raw, "url") or "").strip()
     source_url = str(pick(raw, "source_url") or job_url).strip()
+    explicitly_verified = (
+        source in ("employer-web-verified", "employer-verified-web")
+        or (source == "public-dashboard-seed" and raw.get("verification_status") == "verified")
+    )
     experience = str(pick(raw, "experience") or "").strip()
     rec = {
         "title": title, "company": company, "location": str(loc).strip(),
@@ -631,7 +639,12 @@ def build_record(raw, source, cfg):
         "visa_sponsorship": str(pick(raw, "visa_sponsorship") or "Not stated").strip(),
         "visa_notes": str(pick(raw, "visa_notes") or "").strip(),
         "application_deadline": str(pick(raw, "application_deadline") or "").strip(),
-        "verified_date": str(pick(raw, "verified_date") or date.today().isoformat()).strip(),
+        "verified_date": (str(pick(raw, "verified_date") or date.today().isoformat()).strip()
+                          if source in ("employer-web-verified", "employer-verified-web")
+                          else str(pick(raw, "verified_date") or "").strip()
+                          if explicitly_verified else ""),
+        "verification_status": "verified" if explicitly_verified else "unverified",
+        "verification_note": "",
         "skills_found": skills_found(f"{title} {desc}"),
         "company_website": str(pick(raw, "website") or ""),
         "recruiter": str(pick(raw, "recruiter") or ""),
@@ -653,27 +666,55 @@ def ingest_items(raw_items, source, cfg=None):
         raw_items = raw_items.get("items") or raw_items.get("data") or [raw_items]
     seen = {k for r in store.values() for k in r["dedupe_keys"]}
     stats = {"read": 0, "added": 0, "duplicate": 0, "irrelevant": 0, "stale": 0,
-             "outside_targets": 0, "invalid": 0}
+             "outside_targets": 0, "invalid": 0, "invalid_identity": 0,
+             "invalid_placeholder": 0, "missing_apply_url": 0, "unverified_added": 0}
     today = date.today()
     for raw in raw_items:
         stats["read"] += 1
         if not isinstance(raw, dict):
             stats["invalid"] += 1
+            stats["invalid_identity"] += 1
             continue
         rec = build_record(raw, source, cfg)
         parsed_url = urlparse(rec["url"])
+        has_apply_url = parsed_url.scheme in {"https", "http"} and bool(parsed_url.netloc)
+        parsed_source_url = urlparse(rec["source_url"])
+        has_source_url = parsed_source_url.scheme in {"https", "http"} and bool(parsed_source_url.netloc)
         placeholder_description = re.search(
             r"sample description for a .* role|real listings include the full job description",
             rec["description"], re.IGNORECASE,
         )
-        if (not rec["title"] or not rec["company"]
-                or parsed_url.scheme not in {"https", "http"} or not parsed_url.netloc
-                or placeholder_description):
+        if not rec["title"] and not rec["company"] and not rec["description"]:
             stats["invalid"] += 1
+            stats["invalid_identity"] += 1
             continue
-        if not title_relevant(rec["title"], cfg):
+        if placeholder_description:
+            stats["invalid"] += 1
+            stats["invalid_placeholder"] += 1
+            continue
+        if not title_relevant(rec["title"] or rec["description"], cfg):
             stats["irrelevant"] += 1
             continue
+        incomplete_fields = []
+        if not rec["title"]:
+            incomplete_fields.append("Role title not provided by source.")
+        if not rec["company"]:
+            incomplete_fields.append("Company name not provided by source.")
+        if not rec["location"]:
+            incomplete_fields.append("Location not provided by source.")
+        if not has_apply_url:
+            rec["url"] = ""
+            stats["missing_apply_url"] += 1
+        if not has_source_url:
+            rec["source_url"] = rec["url"] if has_apply_url else ""
+        if not has_apply_url:
+            incomplete_fields.append("No valid apply URL was returned; review the source listing before applying.")
+        if incomplete_fields:
+            rec["verification_status"] = "unverified"
+            rec["verified_date"] = ""
+        if rec["verification_status"] != "verified" and not incomplete_fields:
+            incomplete_fields.append("Collected from a job source; not manually verified. Confirm details before applying.")
+        rec["verification_note"] = " ".join(incomplete_fields)
         if rec["posted_date"]:
             age = (today - date.fromisoformat(rec["posted_date"])).days
             if age > cfg["search"]["max_age_days"]:
@@ -684,7 +725,7 @@ def ingest_items(raw_items, source, cfg=None):
             stats["duplicate"] += 1
             continue
         score, cat, reasons = score_job(rec, cfg)
-        if not location_is_eligible(rec, cfg):
+        if rec["location"] and not location_is_eligible(rec, cfg):
             stats["outside_targets"] += 1
             continue
         job_id = next_job_id(store)
@@ -699,6 +740,8 @@ def ingest_items(raw_items, source, cfg=None):
         store[job_id] = rec
         seen |= keys
         stats["added"] += 1
+        if rec["verification_status"] != "verified":
+            stats["unverified_added"] += 1
     save_store(store)
     print("Ingest report:", json.dumps(stats))
     return stats
@@ -931,6 +974,9 @@ def cmd_dashboard(args):
     github_pages = bool(getattr(args, "github_pages", False))
     jobs = []
     for rec in sorted(store.values(), key=lambda r: -r.get("match_score", 0)):
+        verification_status = rec.get("verification_status") or (
+            "verified" if rec.get("source") in ("employer-web-verified", "employer-verified-web")
+            else "unverified")
         jobs.append({
             "job_id": rec.get("job_id", ""),
             "match_score": None if github_pages else rec.get("match_score", 0),
@@ -957,7 +1003,9 @@ def cmd_dashboard(args):
             "visa_sponsorship": rec.get("visa_sponsorship", "Not stated"),
             "visa_notes": rec.get("visa_notes", ""),
             "application_deadline": rec.get("application_deadline", ""),
-            "verified_date": rec.get("verified_date", ""),
+            "verified_date": rec.get("verified_date", "") if verification_status == "verified" else "",
+            "verification_status": verification_status,
+            "verification_note": rec.get("verification_note", ""),
             "posted_date": rec.get("posted_date", ""),
             "description": rec.get("description", ""),
             "skills_found": rec.get("skills_found", []),

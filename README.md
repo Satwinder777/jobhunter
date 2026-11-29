@@ -95,6 +95,21 @@ employer. Then regenerate the dashboard.
    `python3 jobhunter.py dashboard --github-pages`, then commit and push `docs/index.html`.
    GitHub Pages does not run the Apify fetch; it only hosts the static page.
 
+### Sync from the live dashboard
+
+The **Sync new jobs** button opens this repository's GitHub Actions workflow. To enable it,
+open **Settings → Secrets and variables → Actions → New repository secret**, name the secret
+`APIFY_TOKEN`, and paste your Apify token there. The token stays in GitHub Actions and is never
+embedded in the page. Then open **Actions → Sync jobs → Run workflow**, choose Greenhouse/Lever
+or Google Jobs, and start the run. Each run requests at most 5 results from that source; Apify
+may charge for the run. The workflow restores the currently published listings, fetches and
+deduplicates new results, rebuilds `docs/index.html`, and pushes the updated page. Reload the
+dashboard after the workflow finishes. It does not submit applications or run on a schedule.
+
+Only Greenhouse/Lever and Google Jobs are offered in this manual sync workflow. Other sources
+need a supported, enabled Actor and a checked cost/input setup before being added. GitHub Actions
+must be allowed to write repository contents so it can publish the refreshed page.
+
 GitHub Pages sites are public on the internet unless your GitHub plan supports private Pages
 and you explicitly configure that visibility. Never publish a repository containing personal
 profile data or a resume. The status dropdown is browser-local, so other visitors cannot see

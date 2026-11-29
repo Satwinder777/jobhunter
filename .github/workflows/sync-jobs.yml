@@ -1,0 +1,80 @@
+name: Sync jobs
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Source to fetch (limit is fixed at 5 results)
+        required: true
+        type: choice
+        options:
+          - greenhouse-lever
+          - google-jobs
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-public-job-listings
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Restore the existing public listings
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          page = Path("docs/index.html").read_text(encoding="utf-8")
+          match = re.search(r"const JOBS = (.*);\nconst STATUSES =", page)
+          if not match:
+              raise SystemExit("Could not read existing jobs from docs/index.html")
+          jobs = json.loads(match.group(1))
+          Path("sync-seed.json").write_text(json.dumps(jobs), encoding="utf-8")
+          PY
+          cp config.example.json config.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("config.json")
+          config = json.loads(path.read_text(encoding="utf-8"))
+          # Keep previously published jobs; Actor input already restricts new results to a week.
+          config["search"]["max_age_days"] = 365
+          path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+          PY
+          python3 jobhunter.py ingest sync-seed.json --source public-dashboard-seed
+          rm sync-seed.json
+
+      - name: Fetch selected source (maximum 5 results)
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python3 jobhunter.py fetch --source "${{ inputs.source }}" --limit 5 --yes
+
+      - name: Generate privacy-safe site
+        run: python3 jobhunter.py dashboard --github-pages
+
+      - name: Publish updated job cards
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          if git diff --cached --quiet; then
+            echo "No new public listing changes to publish."
+          else
+            git commit -m "Sync verified job listings"
+            git push
+          fi

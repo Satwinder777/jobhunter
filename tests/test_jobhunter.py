@@ -378,5 +378,15 @@ class T(unittest.TestCase):
         self.assertIsNone(example["candidate"]["current_ctc_lpa"])
         self.assertEqual(example["salary"]["priority_min_lpa"], 0)
 
+    def test_live_dashboard_sync_button_uses_manual_github_action_and_keeps_token_secret(self):
+        template = (self.root / "dashboard_template.html").read_text(encoding="utf-8")
+        workflow = (self.root / ".github" / "workflows" / "sync-jobs.yml").read_text(encoding="utf-8")
+        self.assertIn('href="https://github.com/satwinder777/jobhunter/actions/workflows/sync-jobs.yml"', template)
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("${{ secrets.APIFY_TOKEN }}", workflow)
+        self.assertIn("--limit 5 --yes", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertNotIn("APIFY_TOKEN=", template)
+
 if __name__ == "__main__":
     unittest.main()

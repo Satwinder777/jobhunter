@@ -4,12 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: Source to fetch (limit is fixed at 5 results)
+        description: Source to fetch
         required: true
         type: choice
         options:
           - greenhouse-lever
           - google-jobs
+      limit:
+        description: Maximum results (estimated max $0.024 Greenhouse / $0.072 Google Jobs at 12)
+        required: true
+        type: choice
+        default: "12"
+        options:
+          - "5"
+          - "12"
 
 permissions:
   contents: write
@@ -59,10 +67,10 @@ jobs:
           python3 jobhunter.py ingest sync-seed.json --source public-dashboard-seed
           rm sync-seed.json
 
-      - name: Fetch selected source (maximum 5 results)
+      - name: Fetch selected source (limit ${{ inputs.limit }})
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-        run: python3 jobhunter.py fetch --source "${{ inputs.source }}" --limit 5 --yes
+        run: python3 jobhunter.py fetch --source "${{ inputs.source }}" --limit "${{ inputs.limit }}" --yes
 
       - name: Generate privacy-safe site
         run: python3 jobhunter.py dashboard --github-pages

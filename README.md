@@ -102,8 +102,10 @@ The **Sync new jobs** button opens this repository's GitHub Actions workflow. To
 open **Settings → Secrets and variables → Actions → New repository secret**, name the secret
 `APIFY_TOKEN`, and paste your Apify token there. The token stays in GitHub Actions and is never
 embedded in the page. Then open **Actions → Sync jobs → Run workflow**, choose Greenhouse/Lever
-or Google Jobs, and start the run. Each run requests at most 5 results from that source; Apify
-may charge for the run. The workflow restores the currently published listings, fetches and
+or Google Jobs, and start the run. Select 5 or 12 results (default 12); Apify
+may charge for the run. At the configured per-result rates,
+12 results are estimated at up to $0.024 for Greenhouse/Lever or $0.072 for Google Jobs; actual
+Actor pricing can change. The workflow restores the currently published listings, fetches and
 deduplicates new results, rebuilds `docs/index.html`, and pushes the updated page. Reload the
 dashboard after the workflow finishes. It does not submit applications or run on a schedule.
 

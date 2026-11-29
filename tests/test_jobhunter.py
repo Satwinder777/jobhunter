@@ -384,7 +384,10 @@ class T(unittest.TestCase):
         self.assertIn('href="https://github.com/satwinder777/jobhunter/actions/workflows/sync-jobs.yml"', template)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("${{ secrets.APIFY_TOKEN }}", workflow)
-        self.assertIn("--limit 5 --yes", workflow)
+        self.assertIn('default: "12"', workflow)
+        self.assertIn('"5"', workflow)
+        self.assertIn('"12"', workflow)
+        self.assertIn('--limit "${{ inputs.limit }}" --yes', workflow)
         self.assertNotIn("schedule:", workflow)
         self.assertNotIn("APIFY_TOKEN=", template)
 

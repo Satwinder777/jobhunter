@@ -195,6 +195,11 @@ def apify_api_request(method, path, token, body=None, timeout=30):
             raw = response.read()
     except HTTPError as exc:
         # Do not print response bodies: they may echo request details.
+        if method == "POST" and "/runs" in path and exc.code in (502, 504):
+            raise RuntimeError(
+                f"Apify returned HTTP {exc.code} while starting the Actor. The run may still "
+                "have started; check Apify Console > Runs before retrying to avoid a duplicate charge."
+            ) from None
         raise RuntimeError(f"Apify API returned HTTP {exc.code} for {method} request") from None
     except (URLError, TimeoutError, OSError):
         raise RuntimeError("Could not reach the Apify API; check your connection and retry") from None

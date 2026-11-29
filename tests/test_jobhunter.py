@@ -1,6 +1,7 @@
 import contextlib, io, json, os, re, subprocess, sys, shutil, tempfile, unittest
 from argparse import Namespace
 from pathlib import Path
+from urllib.error import HTTPError
 from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -71,6 +72,17 @@ class T(unittest.TestCase):
                     with self.assertRaisesRegex(SystemExit, "no Actor-side 7-day posting filter"):
                         jh.cmd_fetch(Namespace(source="wellfound", limit=5, yes=True))
         self.assertEqual(jh.CONFIG_PATH, cfg_path)
+
+    def test_actor_start_502_warns_run_may_have_started_without_retrying(self):
+        error = HTTPError("https://api.apify.com/v2/acts/example~actor/runs", 502,
+                          "Bad Gateway", hdrs=None, fp=None)
+        with patch.object(jh, "urlopen", side_effect=error) as mocked:
+            with self.assertRaisesRegex(RuntimeError, "may still have started") as raised:
+                jh.apify_api_request("POST", "/v2/acts/example~actor/runs?maxItems=12",
+                                     "secret-test-token", body={})
+        self.assertIn("Apify Console > Runs before retrying", str(raised.exception))
+        self.assertNotIn("secret-test-token", str(raised.exception))
+        self.assertEqual(mocked.call_count, 1)
 
     def test_fetch_uses_mocked_apify_http_and_ingests_results(self):
         requests = []

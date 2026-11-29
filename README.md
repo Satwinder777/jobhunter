@@ -74,6 +74,10 @@ employer. Then regenerate the dashboard.
 9. Run `python3 jobhunter.py dashboard` to refresh the offline page, then
    `python3 jobhunter.py summary` for the status recap.
 
+If an Actor-start request returns HTTP 502/504, check **Apify Console → Runs** before starting
+another sync. The response can fail after Apify has accepted the run, so an automatic or immediate
+retry could create a second paid run.
+
 ## Publish the dashboard on GitHub Pages
 1. Keep your personal `config.json`, resume, `data/`, `applications/`, and `tracker.csv` local.
    They are in `.gitignore`. For a fresh clone, copy `config.example.json` to `config.json`

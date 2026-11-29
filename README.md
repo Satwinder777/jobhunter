@@ -8,11 +8,13 @@ Apify network calls use `APIFY_TOKEN` and run only with `fetch --yes`; applicati
 
 `fetch` sends configured search inputs to an Apify Actor, waits for the run, saves the raw
 dataset under `data/raw/`, then passes its items through the same dedupe, filter, and scoring
-pipeline as `ingest`. Plausible Flutter results are retained even if the source omits a title,
-company, location, or valid apply URL; the card labels them **Needs review · unverified** and says
-what is missing. Placeholder-like descriptions are retained with the same warning so they can be
-inspected, but must not be treated as reliable job details. A missing or malformed apply URL never
-becomes a clickable apply button. Records with no useful job identity are rejected. The dashboard keeps the originating platform (for example, Greenhouse,
+pipeline as `ingest`. Actor/search results are **candidates**, not proof that an employer is hiring.
+Placeholder descriptions are rejected. Other incomplete candidates stay in the local tracker with
+a **Needs review · unverified** banner and a note about missing fields. A missing or malformed
+apply URL never becomes clickable. The GitHub Pages dashboard publishes only records explicitly
+checked against a live employer careers page, with a valid job URL and no review warning. This
+prevents search-provider sample rows and unverified results from appearing as genuine openings.
+The dashboard keeps the originating platform (for example, Greenhouse,
 Google Jobs, or LinkedIn when that source is enabled) separate from the job's employer listing
 URL. Employer-verified listings can also be saved as raw JSON and ingested with
 `--source employer-web-verified`.
@@ -26,7 +28,9 @@ their actual market and source. Do not treat missing salary or visa details as c
 
 The dashboard is an offline snapshot of `data/jobs.json`; opening it does not fetch live jobs.
 Run `fetch --yes` for an enabled Actor or ingest a source-checked JSON file, then run
-`python3 jobhunter.py dashboard` again to refresh it. Each card shows the source platform and
+`python3 jobhunter.py dashboard` again to refresh it. The local dashboard can show unverified
+candidates for review; `python3 jobhunter.py dashboard --github-pages` includes only verified
+records with valid apply links. Each published card shows the source platform and
 links to the original listing, plus work arrangement, employer-stated experience, salary in
 the listed currency, visa status (Yes, Possible, Not stated, or No), published date, closing
 date, and last verification date. **Verified** is reserved for listings ingested from an employer

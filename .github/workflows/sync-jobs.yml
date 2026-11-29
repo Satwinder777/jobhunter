@@ -51,6 +51,12 @@ jobs:
           if not match:
               raise SystemExit("Could not read existing jobs from docs/index.html")
           jobs = json.loads(match.group(1))
+          # Only carry forward real, checked employer listings. Unverified Actor
+          # output must never become trusted just because it was published once.
+          jobs = [job for job in jobs
+                  if job.get("verification_status") == "verified"
+                  and not job.get("needs_review")
+                  and str(job.get("url", "")).startswith(("https://", "http://"))]
           Path("sync-seed.json").write_text(json.dumps(jobs), encoding="utf-8")
           PY
           cp config.example.json config.json

@@ -702,11 +702,13 @@ def ingest_items(raw_items, source, cfg=None):
         if inherited_review:
             incomplete_fields.append(str(raw.get("verification_note") or
                                           "Previous sync marked this source result for review."))
-        if placeholder_description and not inherited_review:
+        if placeholder_description:
             stats["placeholder_description"] += 1
-            incomplete_fields.append(
-                "Source description looks like placeholder text; verify the original listing before relying on it."
-            )
+            # Placeholder records are not job leads and must not enter either tracker
+            # or public listing data. Keep a dedicated counter for the sync report.
+            stats["invalid"] += 1
+            stats["invalid_placeholder"] += 1
+            continue
         if not rec["title"]:
             incomplete_fields.append("Role title not provided by source.")
         if not rec["company"]:
@@ -992,6 +994,11 @@ def cmd_dashboard(args):
         verification_status = rec.get("verification_status") or (
             "verified" if rec.get("source") in ("employer-web-verified", "employer-verified-web")
             else "unverified")
+        if github_pages:
+            apply_url = urlparse(str(rec.get("url") or ""))
+            if (verification_status != "verified" or rec.get("needs_review")
+                    or apply_url.scheme not in {"https", "http"} or not apply_url.netloc):
+                continue
         jobs.append({
             "job_id": rec.get("job_id", ""),
             "match_score": None if github_pages else rec.get("match_score", 0),

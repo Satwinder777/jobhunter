@@ -667,7 +667,8 @@ def ingest_items(raw_items, source, cfg=None):
     seen = {k for r in store.values() for k in r["dedupe_keys"]}
     stats = {"read": 0, "added": 0, "duplicate": 0, "irrelevant": 0, "stale": 0,
              "outside_targets": 0, "invalid": 0, "invalid_identity": 0,
-             "invalid_placeholder": 0, "missing_apply_url": 0, "unverified_added": 0}
+             "invalid_placeholder": 0, "placeholder_description": 0,
+             "needs_review_added": 0, "missing_apply_url": 0, "unverified_added": 0}
     today = date.today()
     for raw in raw_items:
         stats["read"] += 1
@@ -688,14 +689,19 @@ def ingest_items(raw_items, source, cfg=None):
             stats["invalid"] += 1
             stats["invalid_identity"] += 1
             continue
-        if placeholder_description:
-            stats["invalid"] += 1
-            stats["invalid_placeholder"] += 1
-            continue
         if not title_relevant(rec["title"] or rec["description"], cfg):
             stats["irrelevant"] += 1
             continue
         incomplete_fields = []
+        inherited_review = source == "public-dashboard-seed" and bool(raw.get("needs_review"))
+        if inherited_review:
+            incomplete_fields.append(str(raw.get("verification_note") or
+                                          "Previous sync marked this source result for review."))
+        if placeholder_description and not inherited_review:
+            stats["placeholder_description"] += 1
+            incomplete_fields.append(
+                "Source description looks like placeholder text; verify the original listing before relying on it."
+            )
         if not rec["title"]:
             incomplete_fields.append("Role title not provided by source.")
         if not rec["company"]:
@@ -709,12 +715,14 @@ def ingest_items(raw_items, source, cfg=None):
             rec["source_url"] = rec["url"] if has_apply_url else ""
         if not has_apply_url:
             incomplete_fields.append("No valid apply URL was returned; review the source listing before applying.")
-        if incomplete_fields:
+        needs_review = bool(incomplete_fields)
+        if needs_review:
             rec["verification_status"] = "unverified"
             rec["verified_date"] = ""
         if rec["verification_status"] != "verified" and not incomplete_fields:
             incomplete_fields.append("Collected from a job source; not manually verified. Confirm details before applying.")
         rec["verification_note"] = " ".join(incomplete_fields)
+        rec["needs_review"] = needs_review
         if rec["posted_date"]:
             age = (today - date.fromisoformat(rec["posted_date"])).days
             if age > cfg["search"]["max_age_days"]:
@@ -742,6 +750,8 @@ def ingest_items(raw_items, source, cfg=None):
         stats["added"] += 1
         if rec["verification_status"] != "verified":
             stats["unverified_added"] += 1
+        if rec["needs_review"]:
+            stats["needs_review_added"] += 1
     save_store(store)
     print("Ingest report:", json.dumps(stats))
     return stats
@@ -1006,6 +1016,7 @@ def cmd_dashboard(args):
             "verified_date": rec.get("verified_date", "") if verification_status == "verified" else "",
             "verification_status": verification_status,
             "verification_note": rec.get("verification_note", ""),
+            "needs_review": bool(rec.get("needs_review", False)),
             "posted_date": rec.get("posted_date", ""),
             "description": rec.get("description", ""),
             "skills_found": rec.get("skills_found", []),

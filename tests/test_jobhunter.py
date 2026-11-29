@@ -392,9 +392,10 @@ class T(unittest.TestCase):
         self.assertNotIn("schedule:", workflow)
         self.assertNotIn("APIFY_TOKEN=", template)
 
-    def test_ingest_rejects_sample_placeholder_jobs_and_missing_apply_links(self):
+    def test_ingest_keeps_placeholder_like_and_missing_link_jobs_for_review(self):
         items = [
             {"title": "Flutter Developer", "company": "Example Tech",
+             "location": "Bengaluru, India", "url": "https://jobs.example/placeholder",
              "description": "Sample description for a Flutter Developer role. Real listings include the full job description."},
             {"title": "Flutter Engineer", "company": "Example Tech",
              "location": "Bengaluru, India",
@@ -405,22 +406,27 @@ class T(unittest.TestCase):
         result = self.run("ingest", str(source), "--source", "google-jobs")
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(re.search(r"Ingest report: (\{.*\})", result.stdout).group(1))
-        self.assertEqual(report["invalid"], 1)
-        self.assertEqual(report["invalid_placeholder"], 1)
+        self.assertEqual(report["invalid"], 0)
+        self.assertEqual(report["invalid_placeholder"], 0)
+        self.assertEqual(report["placeholder_description"], 1)
         self.assertEqual(report["missing_apply_url"], 1)
-        self.assertEqual(report["unverified_added"], 1)
+        self.assertEqual(report["needs_review_added"], 2)
+        self.assertEqual(report["unverified_added"], 2)
         store = json.loads((self.root / "data" / "jobs.json").read_text())
-        self.assertEqual(len(store), 1)
-        job = next(iter(store.values()))
+        self.assertEqual(len(store), 2)
+        job = store["J0001"]
         self.assertEqual(job["verification_status"], "unverified")
-        self.assertEqual(job["url"], "")
+        self.assertTrue(job["needs_review"])
+        self.assertEqual(job["url"], "https://jobs.example/placeholder")
         self.assertEqual(job["verified_date"], "")
-        self.assertIn("No valid apply URL", job["verification_note"])
+        self.assertIn("placeholder text", job["verification_note"])
         self.assertEqual(self.run("dashboard", "--github-pages").returncode, 0)
         public = (self.root / "docs" / "index.html").read_text(encoding="utf-8")
         payload = json.loads(re.search(r"const JOBS = (.*);", public).group(1))
         self.assertEqual(payload[0]["verification_status"], "unverified")
         self.assertIn("Unverified source result", public)
+        self.assertIn("Needs review · unverified", public)
+        self.assertIn("Review original listing first", public)
         self.assertIn("No apply link from source", public)
 
     def test_incomplete_flutter_result_is_visible_but_unverified(self):

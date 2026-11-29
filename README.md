@@ -9,9 +9,10 @@ Apify network calls use `APIFY_TOKEN` and run only with `fetch --yes`; applicati
 `fetch` sends configured search inputs to an Apify Actor, waits for the run, saves the raw
 dataset under `data/raw/`, then passes its items through the same dedupe, filter, and scoring
 pipeline as `ingest`. Plausible Flutter results are retained even if the source omits a title,
-company, location, or valid apply URL; the card labels them **Unverified** and states what is
-missing. A missing or malformed apply URL never becomes a clickable apply button. Known sample
-placeholders and records with no useful job identity are rejected. The dashboard keeps the originating platform (for example, Greenhouse,
+company, location, or valid apply URL; the card labels them **Needs review · unverified** and says
+what is missing. Placeholder-like descriptions are retained with the same warning so they can be
+inspected, but must not be treated as reliable job details. A missing or malformed apply URL never
+becomes a clickable apply button. Records with no useful job identity are rejected. The dashboard keeps the originating platform (for example, Greenhouse,
 Google Jobs, or LinkedIn when that source is enabled) separate from the job's employer listing
 URL. Employer-verified listings can also be saved as raw JSON and ingested with
 `--source employer-web-verified`.

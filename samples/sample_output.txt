@@ -1,0 +1,62 @@
+Ingest report: {"read": 7, "added": 3, "duplicate": 1, "irrelevant": 1, "stale": 1, "outside_targets": 1, "invalid": 0}
+
+J0001   93  Shortlisted      ExampleCorp (SYNTHETIC)  Senior Flutter Developer                 Bengaluru, India
+J0002   64  Discovered       SampleSoft (SYNTHETIC)   Flutter Developer                        Mohali, Punjab
+J0003   51  Discovered       TopHeavy (SYNTHETIC)     Flutter Lead                             Remote
+3 job(s)
+
+job_id: J0001
+title: Senior Flutter Developer
+company: ExampleCorp (SYNTHETIC)
+location: Bengaluru, India
+work_arrangement: Not stated
+salary: ₹10,00,000 - ₹14,00,000 a year
+posted_date: 2026-11-27
+url: https://boards.example.com/examplecorp/jobs/1?utm_source=x
+source: synthetic
+match_score: 93
+match_category: Excellent Match
+score_reasons: Flutter/Dart 30/30; Experience 5/10 (neutral: your years of experience are not set in config.json); Architecture/state mgmt 10/10 (riverpod, bloc, clean architecture); Firebase/API 10/10 (firebase, fcm, rest api, dio); Android/native 10/10 (kotlin, android, native); Salary 10/10 (listed 10-14 LPA vs target 10-14); Location 10/10 (India); Seniority 8/10 (from title)
+skills_found: ['android', 'bloc', 'clean architecture', 'dart', 'dio', 'fcm', 'firebase', 'flutter', 'kotlin', 'native', 'rest api', 'riverpod']
+status: Shortlisted
+
+job_id: J0002
+title: Flutter Developer
+company: SampleSoft (SYNTHETIC)
+location: Mohali, Punjab
+work_arrangement: Hybrid
+salary: Not disclosed
+posted_date: 2026-11-24
+url: https://careers.example.org/samplesoft/22
+source: synthetic
+match_score: 64
+match_category: Moderate Match
+score_reasons: Flutter/Dart 30/30; Experience 5/10 (neutral: your years of experience are not set in config.json); Architecture/state mgmt 4/10 (getx); Firebase/API 0/10 (none mentioned); Android/native 0/10 (none mentioned); Salary 5/10 (not disclosed or not in INR - not estimated); Location 10/10 (India); Seniority 10/10 (from title)
+skills_found: ['dart', 'flutter', 'getx']
+status: Discovered
+
+job_id: J0003
+title: Flutter Lead
+company: TopHeavy (SYNTHETIC)
+location: Remote
+work_arrangement: Remote
+salary: Not disclosed
+posted_date: 2026-11-26
+url: https://jobs.example.net/topheavy/6
+source: synthetic
+match_score: 51
+match_category: Moderate Match
+score_reasons: Flutter/Dart 30/30; Experience 5/10 (neutral: your years of experience are not set in config.json); Architecture/state mgmt 0/10 (none mentioned); Firebase/API 0/10 (none mentioned); Android/native 0/10 (none mentioned); Salary 5/10 (not disclosed or not in INR - not estimated); Location 8/10 (remote; eligible hiring country must be checked); Seniority 3/10 (from title)
+skills_found: ['dart', 'flutter']
+status: Discovered
+
+Prepared J0001. Packet: /home/claude/flutter_job_hunter/applications/J0001_examplecorp-synthetic.md
+Status: Pending Approval
+
+Daily summary 2026-11-29
+Total tracked: 3  |  new today: 3
+By status: {"Pending Approval": 1, "Discovered": 2}
+Score 70+:  1
+
+Awaiting your approval:
+  J0001 93 ExampleCorp (SYNTHETIC) - Senior Flutter Developer

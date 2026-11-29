@@ -1,0 +1,153 @@
+{
+  "candidate": {
+    "name": "",
+    "location": "",
+    "open_to_relocate_in_india": false,
+    "current_ctc_lpa": null,
+    "expected_ctc_lpa": {
+      "min": null,
+      "max": null
+    },
+    "experience_years": null,
+    "notice_period": null,
+    "current_company": "",
+    "resume_path": "",
+    "_note": "Copy this file to config.json and fill only facts you confirm from your resume."
+  },
+  "salary": {
+    "priority_min_lpa": 0,
+    "priority_max_lpa": 0,
+    "acceptable_min_lpa": 0,
+    "_note": "Set these to your own confirmed preferences after copying this example locally."
+  },
+  "search": {
+    "title_keywords": [
+      "flutter",
+      "dart",
+      "mobile application",
+      "mobile app",
+      "android"
+    ],
+    "queries": [
+      "Flutter Developer",
+      "Senior Flutter Developer",
+      "Flutter Engineer",
+      "Flutter Mobile Developer",
+      "Dart Developer",
+      "Mobile Application Engineer",
+      "Android Flutter Developer"
+    ],
+    "country": "India",
+    "target_markets": [
+      "India",
+      "United States",
+      "United Arab Emirates"
+    ],
+    "remote_worldwide": true,
+    "prioritize_posted_within_days": 7,
+    "max_age_days": 30,
+    "shortlist_min_score": 70,
+    "daily_target_listings": 20
+  },
+  "apify": {
+    "default_limit": 20,
+    "posted_within_days": 7,
+    "poll_interval_seconds": 2,
+    "run_timeout_seconds": 900,
+    "sources": {
+      "greenhouse-lever": {
+        "actor_id": "yugenox/ats-jobs-search",
+        "enabled": true,
+        "price_per_job_usd": 0.002,
+        "minimum_input_limit": 1,
+        "query_mode": "all",
+        "supports_posted_filter": true,
+        "input_template": {
+          "searchAllCompanies": true,
+          "keywords": "$queries",
+          "locations": [
+            "$country"
+          ],
+          "postedWithinDays": "$posted_within_days",
+          "maxItems": "$limit",
+          "maxItemsPerCompany": 5,
+          "includeDescription": true
+        }
+      },
+      "google-jobs": {
+        "actor_id": "gio21/google-jobs-scraper",
+        "enabled": true,
+        "price_per_job_usd": 0.006,
+        "minimum_input_limit": 50,
+        "query_mode": "all",
+        "supports_posted_filter": true,
+        "input_template": {
+          "queries": "$queries",
+          "location": "$country",
+          "countryCode": "in",
+          "datePosted": "week",
+          "maxItems": "$actor_input_limit"
+        }
+      },
+      "wellfound": {
+        "actor_id": "gio21/wellfound-jobs-scraper",
+        "enabled": true,
+        "price_per_job_usd": 0.005,
+        "price_note": "Budgeted at the input schema's $0.005/job; the Actor overview page currently says $0.003/job.",
+        "minimum_input_limit": 1,
+        "query_mode": "each",
+        "supports_posted_filter": false,
+        "input_template": {
+          "keywords": "$query",
+          "location": "$country",
+          "remote": false,
+          "maxJobs": "$limit"
+        }
+      },
+      "linkedin": {
+        "actor_id": "valig/linkedin-jobs-scraper",
+        "enabled": false,
+        "price_per_job_usd": 0.0004,
+        "minimum_input_limit": 1,
+        "query_mode": "each",
+        "supports_posted_filter": true,
+        "input_template": {
+          "keywords": "$query",
+          "location": "$country",
+          "datePosted": "r604800",
+          "limit": "$limit"
+        }
+      },
+      "indeed": {
+        "actor_id": "valig/indeed-jobs-scraper",
+        "enabled": false,
+        "price_per_job_usd": 0.0001,
+        "minimum_input_limit": 1,
+        "query_mode": "each",
+        "supports_posted_filter": true,
+        "input_template": {
+          "title": "$query",
+          "location": "$country",
+          "country": "in",
+          "datePosted": "7",
+          "limit": "$limit"
+        }
+      },
+      "naukri": {
+        "actor_id": "valig/naukri-jobs-scraper",
+        "enabled": false,
+        "price_per_job_usd": 0.0004,
+        "minimum_input_limit": 1,
+        "query_mode": "each",
+        "supports_posted_filter": true,
+        "input_template": {
+          "keywords": "$query",
+          "location": "$country",
+          "jobAge": "7",
+          "sort": "f",
+          "limit": "$limit"
+        }
+      }
+    }
+  }
+}

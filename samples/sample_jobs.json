@@ -1,0 +1,68 @@
+[
+  {
+    "id": "s1",
+    "title": "Senior Flutter Developer",
+    "companyName": "ExampleCorp (SYNTHETIC)",
+    "location": "Bengaluru, India",
+    "applyUrl": "https://boards.example.com/examplecorp/jobs/1?utm_source=x",
+    "description": "<p>We need Flutter and Dart experts. Riverpod or BLoC, Clean Architecture, Firebase, FCM, REST API with Dio, Kotlin for native Android modules. 3-5 years.</p>",
+    "datePosted": "2026-11-27",
+    "salary": "₹10,00,000 - ₹14,00,000 a year"
+  },
+  {
+    "id": "s1b",
+    "title": "Senior Flutter Developer",
+    "companyName": "ExampleCorp (SYNTHETIC)",
+    "location": "Bengaluru, India",
+    "applyUrl": "https://boards.example.com/examplecorp/jobs/1?utm_campaign=y",
+    "description": "duplicate of s1 with different tracking params",
+    "datePosted": "2026-11-27"
+  },
+  {
+    "id": "s2",
+    "title": "Flutter Developer",
+    "companyName": "SampleSoft (SYNTHETIC)",
+    "location": "Mohali, Punjab",
+    "applyUrl": "https://careers.example.org/samplesoft/22",
+    "description": "Flutter, Dart, GetX, REST APIs. Hybrid.",
+    "datePosted": "2026-11-24",
+    "salary": "Not disclosed"
+  },
+  {
+    "id": "s3",
+    "title": "Flutter Developer",
+    "companyName": "OverseasInc (SYNTHETIC)",
+    "location": "Berlin, Germany",
+    "applyUrl": "https://jobs.example.net/overseas/3",
+    "description": "Flutter and Dart",
+    "datePosted": "2026-11-28",
+    "salary": "€60,000"
+  },
+  {
+    "id": "s4",
+    "title": "Flutter Developer",
+    "companyName": "OldPost Ltd (SYNTHETIC)",
+    "location": "Pune, India",
+    "applyUrl": "https://jobs.example.net/oldpost/4",
+    "description": "Flutter",
+    "datePosted": "2026-08-31"
+  },
+  {
+    "id": "s5",
+    "title": "Marketing Manager",
+    "companyName": "NoMatch Co (SYNTHETIC)",
+    "location": "Delhi, India",
+    "applyUrl": "https://jobs.example.net/nomatch/5",
+    "description": "Not a dev role",
+    "datePosted": "2026-11-28"
+  },
+  {
+    "id": "s6",
+    "title": "Flutter Lead",
+    "companyName": "TopHeavy (SYNTHETIC)",
+    "location": "Remote",
+    "applyUrl": "https://jobs.example.net/topheavy/6",
+    "description": "Flutter Dart architecture. 8+ years.",
+    "datePosted": "2026-11-26"
+  }
+]

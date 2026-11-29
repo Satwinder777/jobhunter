@@ -388,5 +388,20 @@ class T(unittest.TestCase):
         self.assertNotIn("schedule:", workflow)
         self.assertNotIn("APIFY_TOKEN=", template)
 
+    def test_ingest_rejects_sample_placeholder_jobs_and_missing_apply_links(self):
+        items = [
+            {"title": "Flutter Developer", "company": "Example Tech",
+             "description": "Sample description for a Flutter Developer role. Real listings include the full job description."},
+            {"title": "Flutter Engineer", "company": "Example Tech",
+             "description": "Build Flutter apps for customers."},
+        ]
+        source = self.root / "unverified_jobs.json"
+        source.write_text(json.dumps(items), encoding="utf-8")
+        result = self.run("ingest", str(source), "--source", "google-jobs")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(re.search(r"Ingest report: (\{.*\})", result.stdout).group(1))
+        self.assertEqual(report["invalid"], 2)
+        self.assertEqual(json.loads((self.root / "data" / "jobs.json").read_text()), {})
+
 if __name__ == "__main__":
     unittest.main()

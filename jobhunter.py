@@ -661,7 +661,14 @@ def ingest_items(raw_items, source, cfg=None):
             stats["invalid"] += 1
             continue
         rec = build_record(raw, source, cfg)
-        if not rec["title"] or not rec["company"]:
+        parsed_url = urlparse(rec["url"])
+        placeholder_description = re.search(
+            r"sample description for a .* role|real listings include the full job description",
+            rec["description"], re.IGNORECASE,
+        )
+        if (not rec["title"] or not rec["company"]
+                or parsed_url.scheme not in {"https", "http"} or not parsed_url.netloc
+                or placeholder_description):
             stats["invalid"] += 1
             continue
         if not title_relevant(rec["title"], cfg):

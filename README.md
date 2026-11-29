@@ -8,7 +8,8 @@ Apify network calls use `APIFY_TOKEN` and run only with `fetch --yes`; applicati
 
 `fetch` sends configured search inputs to an Apify Actor, waits for the run, saves the raw
 dataset under `data/raw/`, then passes its items through the same dedupe, filter, and scoring
-pipeline as `ingest`. The dashboard keeps the originating platform (for example, Greenhouse,
+pipeline as `ingest`. Records without a valid HTTP(S) job/apply URL or with known sample-placeholder
+descriptions are rejected instead of shown as real openings. The dashboard keeps the originating platform (for example, Greenhouse,
 Google Jobs, or LinkedIn when that source is enabled) separate from the job's employer listing
 URL. Employer-verified listings can also be saved as raw JSON and ingested with
 `--source employer-web-verified`.
